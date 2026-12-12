@@ -321,15 +321,18 @@
   function renderScenes() {
     const filters = [['all', '全部场景'], ['高频', '高频日常'], ['两人', '两人时光'], ['狗狗', '狗狗友好'], ['pending', '待共同确认']];
     return `<div class="page-enter">
-      <div class="page-heading"><div><p class="eyebrow">PHASE 01 · LIFE BEFORE DESIGN</p><h1 class="page-title">日子怎么过，家就怎么长</h1><p class="page-description">不先问“要做什么风格”，先把每一个真实动作、使用频率和期望体验说清楚。点击“我已确认”，让小熊猫和小螃蟹的想法逐渐成为共同基线。</p></div><div class="page-heading-actions"><button class="button button-ghost" data-action="add-scene">${icon('plus')}补充场景</button></div></div>
+      <div class="page-heading"><div><p class="eyebrow">PHASE 01 · LIFE BEFORE DESIGN</p><h1 class="page-title">日子怎么过，家就怎么长</h1><p class="page-description">不先问“要做什么风格”，先把每一个真实动作、使用频率和期望体验说清楚。点击“去确认”，可以直接认同，也可以补充自己的想法；只记录想法，不代表已经确认。</p></div><div class="page-heading-actions"><button class="button button-ghost" data-action="add-scene">${icon('plus')}补充场景</button></div></div>
       <div class="toolbar"><div class="filter-group">${filters.map(([key, label]) => `<button class="filter-button ${sceneFilter === key ? 'active' : ''}" data-action="filter-scenes" data-filter="${key}">${label}</button>`).join('')}</div><span class="tag neutral">${filteredScenes().length} 个场景</span></div>
       <section class="scene-grid">${filteredScenes().map((scene, index) => {
         const approved = isApproved(scene);
+        const sceneComments = scene.comments || [];
+        const latestThought = sceneComments[sceneComments.length - 1];
         return `<article class="scene-card">
           <div class="scene-top"><span class="scene-index">SCENE ${String(state.scenes.indexOf(scene) + 1).padStart(2, '0')}</span><div>${priorityTag(scene.priority)}</div></div>
           <h3>${esc(scene.title)}</h3><p>${esc(scene.summary)}</p>
           <div class="scene-route">${esc(scene.route)}</div>
-          <div class="scene-footer"><div class="approval-group">${approvals(scene)}<span class="approval-label">${bothApproved(scene) ? '两人已共识' : '等待共同确认'}</span></div><button class="approval-button ${approved ? 'approved' : ''}" data-action="approve-scene" data-id="${scene.id}">${approved ? `${userName()}已确认` : '我已确认'}</button></div>
+          <button class="scene-thoughts" data-action="scene-detail" data-id="${scene.id}">${latestThought ? `<span><strong>${USERS[latestThought.user]?.name || '家庭成员'}：</strong>${esc(latestThought.text)}</span><small>${sceneComments.length} 条想法 · 点击查看</small>` : `<span>确认时可以补充自己的想法，也可以只讨论、不确认。</span><small>写下第一句话 →</small>`}</button>
+          <div class="scene-footer"><div class="approval-group">${approvals(scene)}<span class="approval-label">${bothApproved(scene) ? '两人已共识' : '等待共同确认'}</span></div><button class="approval-button ${approved ? 'approved' : ''}" data-action="scene-detail" data-id="${scene.id}">${approved ? '补充想法' : '去确认'}</button></div>
         </article>`;
       }).join('')}</section>
       ${filteredScenes().length ? '' : `<div class="empty-state">${icon('sun')}<h3>这里暂时没有场景</h3><p>换一个筛选条件，或补充一个真实日常。</p></div>`}
@@ -440,7 +443,7 @@
   }
 
   function renderInspiration() {
-    const filters = [['all','全部'],['pending','待讨论'],['promoted','已转需求'],['玄关','玄关'],['客厅','客厅'],['全屋','全屋']];
+    const filters = [['all','全部'],['pending','待讨论'],['promoted','已转需求'],['待归类','待系统整理'],['玄关','玄关'],['客厅','客厅'],['全屋','全屋']];
     return `<div class="page-enter"><div class="page-heading"><div><p class="eyebrow">ALWAYS OPEN · INSPIRATION GARDEN</p><h1 class="page-title">灵感先住进来，答案慢慢长</h1><p class="page-description">小红书笔记、装修节目、宜家与家具城的发现都可以放在这里。记录“为什么喜欢”，比只存一张图更重要。</p></div><div class="page-heading-actions"><button class="button button-primary" data-action="open-inspiration">${icon('plus')}记录新灵感</button></div></div><div class="inspiration-banner"><p><strong>生长规则：</strong>收藏不等于采纳。转化为需求后，仍需小熊猫和小螃蟹共同确认，才会进入方案。</p><span class="tag">${state.inspirations.filter(item => item.promoted).length} 颗已转为需求</span></div><div class="toolbar"><div class="filter-group">${filters.map(([key,label]) => `<button class="filter-button ${inspirationFilter === key ? 'active' : ''}" data-action="filter-inspiration" data-filter="${key}">${label}</button>`).join('')}</div><span class="tag neutral">${filteredInspirations().length} 条灵感</span></div><section class="inspiration-grid">${filteredInspirations().map(item => {
       const image = safeImage(item.image || '');
       const url = safeUrl(item.url || '');
@@ -491,12 +494,96 @@
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
+  function classifyInspiration(text) {
+    const rules = [
+      ['玄关', ['玄关', '换鞋', '鞋柜', '拖鞋', '外套', '擦脚']],
+      ['主卧', ['主卧', '卧室', '次净衣', '袜子', '衣柜']],
+      ['次卧', ['次卧', '办公', '书桌', 'L型桌', '书房']],
+      ['客厅', ['客厅', '观影', '电视', '投影', '阅读', '沙发']],
+      ['餐厨', ['厨房', '做饭', '备餐', '餐桌', '用餐', '餐具']],
+      ['阳台', ['阳台', '晾晒', '晾衣', '湿物', '泳衣', '家政']],
+      ['卫生间', ['卫生间', '浴室', '马桶', '淋浴']],
+      ['全屋', ['全屋', '地板', '灯光', '小狗', '狗狗', '阿尔托', '包豪斯', '风格']]
+    ];
+    return rules.find(([, keywords]) => keywords.some(keyword => text.toLowerCase().includes(keyword.toLowerCase())))?.[0] || '待归类';
+  }
+
   function openInspirationModal() {
-    openModal(`${modalHeader('种下一颗灵感种子','可以是一条小红书笔记，也可以是逛家具城时的一个小发现')}<form data-form="inspiration"><div class="modal-body"><div class="field-grid"><div class="field full"><label>灵感标题 *</label><input name="title" required maxlength="60" placeholder="例如：玄关换鞋凳和挂衣区可以合在一起"></div><div class="field"><label>来源</label><select name="source"><option>小红书</option><option>装修节目</option><option>宜家 / 家具城</option><option>设计参考</option><option>我们的生活</option><option>其他</option></select></div><div class="field"><label>关联空间</label><select name="space">${SPACE_NAMES.map(name => `<option>${name}</option>`).join('')}</select></div><div class="field full"><label>原始链接</label><input name="url" type="url" placeholder="https://……（可选）"></div><div class="field full"><label>图片链接</label><input name="image" type="url" placeholder="https://……（可选，也可以只保留文字）"></div><div class="field full"><label>为什么喜欢？ *</label><textarea name="note" required maxlength="500" placeholder="它解决了什么问题？适合我们的哪个生活场景？"></textarea><span class="field-hint">把喜欢的理由写清楚，之后讨论时更容易判断它是否适合快乐森林。</span></div></div></div><div class="modal-footer"><button type="button" class="button button-ghost" data-action="close-modal">取消</button><button type="submit" class="button button-primary">保存到灵感池</button></div></form>`);
+    openModal(`${modalHeader('一句话，就能种下灵感','链接、想法或现场发现都可以。标题、分类和整理交给系统')}<form data-form="inspiration"><div class="modal-body"><div class="field inspiration-quick-field"><label for="inspiration-note">现在想到了什么？</label><textarea id="inspiration-note" class="inspiration-quick-input" name="note" required maxlength="1000" placeholder="例如：今天在宜家看到一个很薄的鞋柜，可能适合玄关，但要先量门后的宽度……"></textarea><span class="field-hint">只写这一句就可以保存。不用先想标题，也不用急着决定它有没有用。</span></div><div class="field" style="margin-top:13px"><label for="inspiration-url">原始链接（可选）</label><input id="inspiration-url" name="url" type="url" placeholder="粘贴小红书、商品或参考页面链接"></div><details class="optional-details"><summary>补充标题、来源、空间和图片（可选）</summary><div class="field-grid"><div class="field full"><label>灵感标题</label><input name="title" maxlength="60" placeholder="留空时，系统从正文自动生成"></div><div class="field"><label>来源</label><select name="source"><option>随手记</option><option>小红书</option><option>装修节目</option><option>宜家 / 家具城</option><option>设计参考</option><option>我们的生活</option><option>其他</option></select></div><div class="field"><label>关联空间</label><select name="space"><option value="auto">让系统初步判断</option>${SPACE_NAMES.map(name => `<option>${name}</option>`).join('')}</select></div><div class="field full"><label>图片链接</label><input name="image" type="url" placeholder="https://……（可选）"></div></div></details></div><div class="modal-footer"><button type="button" class="button button-ghost" data-action="close-modal">取消</button><button type="submit" class="button button-primary">存入灵感池</button></div></form>`);
   }
 
   function openIdentityModal() {
     openModal(`${modalHeader('今天是谁在记录？','同一台设备上可以分别确认和讨论；备份文件可带到另一台设备')}<div class="modal-body"><div class="identity-options">${Object.entries(USERS).map(([key,user]) => `<button class="identity-option ${userKey() === key ? 'active' : ''}" data-action="switch-identity" data-user="${key}"><span class="avatar ${user.className}">${user.short}</span><strong>${user.name}</strong><small>${userKey() === key ? '当前身份' : `切换为${user.name}`}</small></button>`).join('')}</div><p class="sync-note">两人的确认会一起保留。若需要合并两台设备上的最新记录，请先各自导出备份，避免直接覆盖新内容。</p></div>`);
+  }
+
+  function buildAIBriefing() {
+    const sceneThoughts = state.scenes.flatMap(scene => (scene.comments || []).map(comment => ({ scene, comment })));
+    const pendingScenes = state.scenes.filter(scene => !bothApproved(scene));
+    const pendingRequirements = state.requirements.filter(item => !bothApproved(item));
+    const openInspirations = state.inspirations.filter(item => !item.promoted);
+    const lines = [
+      '# 快乐森林 · AI 家庭巡检包', '',
+      `生成时间：${new Date().toLocaleString('zh-CN')}`,
+      '项目：94㎡两房，小熊猫、小螃蟹与一只哈瓦那犬，不拆改户型，不做整屋定制。', '',
+      '## 请 AI 完成的整理任务', '',
+      '1. 用不超过200字总结本次记录里的重要变化，分别保留小熊猫和小螃蟹的意见。',
+      '2. 整理灵感：建议空间、关联生活场景、重复项和可合并项；保留原始ID，不直接删除。',
+      '3. 检查新想法与既有需求的冲突、缺失信息和需要现场核实的尺寸。',
+      '4. 把可执行建议整理为“新增需求／调整需求／仅作灵感保留”，说明理由和建议优先级（必须／最好／可选）。',
+      '5. 单独列出需要两人讨论的问题，以及下一步最小行动。', '',
+      '约束：AI不能替任何一人确认；灵感不等于已采纳需求；最新共同确认优先；资料不足时不锁定产品型号、尺寸或施工做法。', '',
+      '## 本次概览', '',
+      `- 待共同确认生活场景：${pendingScenes.length}个`,
+      `- 场景补充想法：${sceneThoughts.length}条`,
+      `- 待整理灵感：${openInspirations.length}条`,
+      `- 待共同确认装修需求：${pendingRequirements.length}条`,
+      `- 现场核实完成：${state.verifications.filter(item => item.done).length}/${state.verifications.length}项`, '',
+      '## 生活场景与两人想法', ''
+    ];
+    state.scenes.forEach(scene => {
+      lines.push(`### [${scene.id}] ${scene.title}`, `- 优先级：${PRIORITIES[scene.priority]}；确认：${(scene.approvals || []).map(user => USERS[user]?.name).join('、') || '暂无'}`, `- 场景：${scene.summary}`, `- 动线：${scene.route}`);
+      (scene.comments || []).forEach(comment => lines.push(`- ${USERS[comment.user]?.name || '家庭成员'}的想法：${comment.text}`));
+      lines.push('');
+    });
+    lines.push('## 待整理灵感池', '');
+    openInspirations.forEach(item => lines.push(`- [${item.id}] ${item.title}｜来源：${item.source}｜当前归类：${item.space}｜记录人：${USERS[item.createdBy]?.name || '小熊猫'}\n  正文：${item.note}${item.url ? `\n  链接：${item.url}` : ''}`));
+    if (!openInspirations.length) lines.push('- 暂无');
+    lines.push('', '## 装修需求快照', '');
+    state.requirements.forEach(item => {
+      lines.push(`- [${item.id}] ${item.room}｜${PRIORITIES[item.priority]}｜${bothApproved(item) ? '两人已确认' : '待共同确认'}｜${item.title}\n  依据：${item.detail}`);
+      (item.comments || []).forEach(comment => lines.push(`  讨论-${USERS[comment.user]?.name || '家庭成员'}：${comment.text}`));
+    });
+    lines.push('', '## 现场与执行条件', '');
+    state.verifications.forEach(item => lines.push(`- [${item.id}] ${item.done ? '已核实' : '待核实'}｜${item.title}：${item.description}`));
+    lines.push(`- 预算：${state.house.budget || '未填写'}`, `- 工期：${state.house.timeline || '未填写'}`, '', '## 最近家庭动态', '');
+    state.activity.slice(0, 30).forEach(event => lines.push(`- ${formatDate(event.at)}｜${USERS[event.user]?.name || '家庭成员'}｜${event.text}`));
+    return lines.join('\n');
+  }
+
+  function openAIBriefingModal() {
+    const thoughtCount = state.scenes.reduce((sum, scene) => sum + (scene.comments || []).length, 0);
+    const openCount = state.inspirations.filter(item => !item.promoted).length;
+    openModal(`${modalHeader('把复杂，交给整理系统','生成一份完整巡检包，交给我继续做汇总、查重、冲突检查与需求整理')}<div class="modal-body"><div class="ai-stats"><div><strong>${thoughtCount}</strong><span>条场景想法</span></div><div><strong>${openCount}</strong><span>条待整理灵感</span></div><div><strong>${state.activity.length}</strong><span>条家庭动态</span></div></div><div class="ai-workflow"><div><span>1</span><p><strong>随手记录</strong>一句话、一个链接或确认时的补充。</p></div><div><span>2</span><p><strong>生成巡检包</strong>系统连同上下文、原ID和两人确认状态一起打包。</p></div><div><span>3</span><p><strong>发给我整理</strong>我返回变化摘要、合并建议、冲突与下一步；共同确认权仍属于你们。</p></div></div><details class="optional-details"><summary>预览巡检包内容</summary><pre class="ai-preview">${esc(buildAIBriefing().slice(0, 5000))}</pre></details></div><div class="modal-footer"><button class="button button-ghost" data-action="download-ai-briefing">${icon('download')}下载巡检包</button><button class="button button-primary" data-action="copy-ai-briefing">复制完整巡检包</button></div>`);
+  }
+
+  async function copyAIBriefing() {
+    const content = buildAIBriefing();
+    try {
+      await navigator.clipboard.writeText(content);
+      toast('完整巡检包已复制，可以直接发给我');
+    } catch {
+      const textarea = document.createElement('textarea');
+      textarea.value = content; document.body.appendChild(textarea); textarea.select();
+      document.execCommand('copy'); textarea.remove(); toast('完整巡检包已复制');
+    }
+  }
+
+  function downloadAIBriefing() {
+    const blob = new Blob([buildAIBriefing()], { type: 'text/markdown;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `快乐森林-AI巡检-${new Date().toISOString().slice(0, 10)}.md`;
+    link.click(); setTimeout(() => URL.revokeObjectURL(link.href), 1000); toast('AI巡检包已下载');
   }
 
   function openSyncModal() {
@@ -507,6 +594,14 @@
     const item = state.requirements.find(requirement => requirement.id === id);
     if (!item) return;
     openModal(`${modalHeader(esc(item.title),`${esc(item.room)} · ${PRIORITIES[item.priority]}需求 · ${bothApproved(item) ? '两人已共识' : '等待共同确认'}`)}<div class="modal-body"><p style="color:var(--muted);font-size:12px;line-height:1.9">${esc(item.detail)}</p><div class="approval-group">${approvals(item)}<span class="approval-label">小熊猫与小螃蟹的确认会一起保留</span></div><div class="discussion-box"><h3>家庭讨论 · ${item.comments?.length || 0} 条</h3>${(item.comments || []).map(comment => `<div class="comment">${avatar(comment.user)}<div class="comment-bubble"><strong>${USERS[comment.user]?.name || '家庭成员'}</strong><p>${esc(comment.text)}</p><small>${formatDate(comment.at)}</small></div></div>`).join('') || '<p style="color:var(--muted);font-size:10px">还没有讨论。把疑问、取舍或现场发现写在这里。</p>'}<form class="comment-form" data-form="requirement-comment" data-id="${id}"><input name="comment" required maxlength="300" placeholder="以${userName()}的身份补充讨论……"><button class="button button-small button-primary" type="submit">发送</button></form></div></div><div class="modal-footer"><button class="button button-ghost" data-action="close-modal">关闭</button><button class="button ${isApproved(item) ? 'button-soft' : 'button-primary'}" data-action="approve-requirement-modal" data-id="${id}">${isApproved(item) ? `${userName()}已确认` : '我确认这条需求'}</button></div>`);
+  }
+
+  function openSceneDetail(id) {
+    const item = state.scenes.find(scene => scene.id === id);
+    if (!item) return;
+    const approved = isApproved(item);
+    const comments = item.comments || [];
+    openModal(`${modalHeader(esc(item.title),`${PRIORITIES[item.priority]}场景 · ${bothApproved(item) ? '两人已共识' : '等待共同确认'}`)}<div class="modal-body"><div class="scene-modal-summary"><p>${esc(item.summary)}</p><div class="scene-route">${esc(item.route)}</div><div class="approval-group">${approvals(item)}<span class="approval-label">确认与想法分别保留，任何想法都不会替对方做决定</span></div></div><div class="discussion-box"><h3>我们的想法 · ${comments.length} 条</h3>${comments.map(comment => `<div class="comment">${avatar(comment.user)}<div class="comment-bubble"><strong>${USERS[comment.user]?.name || '家庭成员'}</strong><p>${esc(comment.text)}</p><small>${formatDate(comment.at)}</small></div></div>`).join('') || '<p class="quiet-copy">还没有补充。可以只写一句“我希望……”或“我担心……”。</p>'}</div><form data-form="scene-confirmation" data-id="${id}"><div class="quick-thoughts"><span>快速开始</span><button type="button" data-action="scene-suggestion" data-text="我认同这个场景，这就是我们的日常。">认同这个场景</button><button type="button" data-action="scene-suggestion" data-text="我希望在这个场景里补充……">我想补充</button><button type="button" data-action="scene-suggestion" data-text="我有点担心……">我有顾虑</button></div><div class="field"><label for="scene-note">以${userName()}的身份记录想法（可选）</label><textarea id="scene-note" name="note" maxlength="500" placeholder="例如：换鞋凳最好能两个人轮流用，也不要挡住小狗擦脚……"></textarea></div>${approved ? `<button type="button" class="text-link revoke-link" data-action="revoke-scene" data-id="${id}">撤回我的确认</button>` : ''}<div class="modal-footer modal-footer-inset"><button type="submit" class="button button-ghost" data-mode="comment">仅记录想法</button><button type="submit" class="button button-primary" data-mode="confirm">${approved ? '保存想法' : '确认这个场景'}</button></div></form></div>`, true);
   }
 
   function openAddSceneModal() {
@@ -555,6 +650,8 @@
     if (action === 'close-modal') closeModal();
     else if (action === 'backdrop-close' && event.target === target) closeModal();
     else if (action === 'open-inspiration') openInspirationModal();
+    else if (action === 'copy-ai-briefing') copyAIBriefing();
+    else if (action === 'download-ai-briefing') downloadAIBriefing();
     else if (action === 'switch-identity') {
       state.currentUser = target.dataset.user;
       addActivity(`切换为${userName()}身份`);
@@ -570,9 +667,17 @@
     else if (action === 'import-data') document.getElementById('import-file').click();
     else if (action === 'add-scene') openAddSceneModal();
     else if (action === 'filter-scenes') { sceneFilter = target.dataset.filter; render(); }
-    else if (action === 'approve-scene') {
+    else if (action === 'scene-detail') openSceneDetail(id);
+    else if (action === 'scene-suggestion') {
+      const note = document.getElementById('scene-note');
+      if (note) { note.value = target.dataset.text; note.focus(); }
+    }
+    else if (action === 'revoke-scene') {
       const item = state.scenes.find(scene => scene.id === id);
-      if (item) { toggleApproval(item); addActivity(`${isApproved(item) ? '确认' : '撤回确认'}了生活场景「${item.title}」`); save(); render(); }
+      if (item) {
+        item.approvals = (item.approvals || []).filter(user => user !== userKey());
+        addActivity(`撤回了生活场景「${item.title}」的确认`); save(); openSceneDetail(id);
+      }
     }
     else if (action === 'upload-floorplan') document.getElementById('floorplan-file').click();
     else if (action === 'toggle-verification') {
@@ -663,12 +768,30 @@
     event.preventDefault();
     const data = Object.fromEntries(new FormData(form).entries());
     if (type === 'inspiration') {
-      state.inspirations.unshift({ id: uid('i'), title: data.title.trim(), source: data.source, space: data.space, note: data.note.trim(), url: data.url.trim(), image: data.image.trim(), icon: data.space === '全屋' ? 'leaf' : 'home', cover: '#e1e7d9', likedBy: [userKey()], status: '待讨论', promoted: false, createdBy: userKey() });
-      addActivity(`记录了新灵感「${data.title.trim()}」`); save('灵感已种进快乐森林'); closeModal(); navigate('inspiration');
+      const note = data.note.trim();
+      const cleanTitle = note.replace(/https?:\/\/\S+/g, '').replace(/\s+/g, ' ').trim() || '一条待整理灵感';
+      const title = (data.title || '').trim() || `${cleanTitle.slice(0, 24)}${cleanTitle.length > 24 ? '…' : ''}`;
+      const space = data.space === 'auto' ? classifyInspiration(`${note} ${data.url || ''}`) : data.space;
+      state.inspirations.unshift({ id: uid('i'), title, source: data.source || '随手记', space, note, url: (data.url || '').trim(), image: (data.image || '').trim(), icon: ['全屋', '待归类'].includes(space) ? 'leaf' : 'home', cover: '#e1e7d9', likedBy: [userKey()], status: space === '待归类' ? '待整理' : '待讨论', promoted: false, createdBy: userKey(), createdAt: new Date().toISOString() });
+      addActivity(`记录了新灵感「${title}」`); save(`灵感已保存，初步归入${space}`); closeModal(); navigate('inspiration');
     }
     else if (type === 'scene') {
       state.scenes.push({ id: uid('s'), title: data.title.trim(), summary: data.summary.trim(), route: data.route.trim() || '待两人一起梳理理想动线', priority: data.priority, tags: [data.tag], approvals: [userKey()], comments: [] });
       addActivity(`补充了生活场景「${data.title.trim()}」`); save('新场景已添加，等待共同确认'); closeModal(); render();
+    }
+    else if (type === 'scene-confirmation') {
+      const item = state.scenes.find(scene => scene.id === form.dataset.id);
+      if (!item) return;
+      const mode = event.submitter?.dataset.mode || 'confirm';
+      const note = (data.note || '').trim();
+      if (mode === 'comment' && !note) { toast('先写一句想法，再保存讨论'); return; }
+      item.comments = item.comments || [];
+      if (note) item.comments.push({ id: uid('c'), user: userKey(), text: note, at: new Date().toISOString() });
+      if (mode === 'confirm' && !item.approvals.includes(userKey())) item.approvals.push(userKey());
+      if (mode === 'comment') addActivity(`在生活场景「${item.title}」中补充了想法`);
+      else addActivity(`${note ? '确认并补充了' : '确认了'}生活场景「${item.title}」`);
+      save(mode === 'comment' ? '想法已记录，确认状态不变' : note ? '已保存确认与想法' : '场景确认状态已更新');
+      closeModal(); render();
     }
     else if (type === 'requirement') {
       state.requirements.push({ id: uid('r'), room: data.room, title: data.title.trim(), detail: data.detail.trim() || '由家庭讨论补充设计依据与验收方式。', priority: data.priority, approvals: [userKey()], comments: [] });
@@ -698,6 +821,7 @@
     }
   });
 
+  document.getElementById('ai-briefing').addEventListener('click', openAIBriefingModal);
   document.getElementById('add-inspiration').addEventListener('click', openInspirationModal);
   document.getElementById('identity-button').addEventListener('click', openIdentityModal);
   document.getElementById('sync-button').addEventListener('click', openSyncModal);
