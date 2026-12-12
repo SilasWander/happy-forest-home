@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#263e34">
+  <meta name="description" content="快乐森林——小熊猫、小螃蟹和一只哈瓦那犬的94㎡家庭装修工作台。">
+  <title>快乐森林 · 我们的家</title>
+  <link rel="stylesheet" href="styles.css?v=5">
+</head>
+<body>
+  <svg class="svg-sprite" aria-hidden="true">
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v10h13V10M9 20v-6h6v6"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></symbol>
+    <symbol id="i-ruler" viewBox="0 0 24 24"><path d="m4 16 12-12 4 4L8 20l-4-4Z"/><path d="m13 7 2 2M10 10l2 2M7 13l2 2"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18h1.5a1.8 1.8 0 0 0 1.3-3.1 1.8 1.8 0 0 1 1.3-3.1H18a3 3 0 0 0 3-3C21 6.7 17 3 12 3Z"/><circle cx="7.5" cy="11" r=".7"/><circle cx="10" cy="7" r=".7"/><circle cx="15" cy="7.5" r=".7"/></symbol>
+    <symbol id="i-layout" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h18M10 10v11"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 4C11 3 5 7 5 13c0 4 3 6 6 6 6 0 9-7 9-15Z"/><path d="M4 21c3-6 7-9 12-12"/></symbol>
+    <symbol id="i-hammer" viewBox="0 0 24 24"><path d="m14 5 5 5M12 7l5 5M4 21l9-9M14 5l2-2 5 5-2 2"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M14 7l5 5-5 5"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-1 1a3.5 3.5 0 0 1-5-5l3-3a3.5 3.5 0 0 1 5 0M16 8l1-1a3.5 3.5 0 0 1 5 5l-3 3a3.5 3.5 0 0 1-5 0"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></symbol>
+  </svg>
+
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <button class="brand route-link" data-route="overview" aria-label="返回快乐森林首页">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span><strong>快乐森林</strong><small>HAPPY FOREST</small></span>
+      </button>
+
+      <div class="side-caption">我们的家庭工作台</div>
+      <nav class="main-nav" aria-label="主导航">
+        <button class="nav-item route-link active" data-route="overview"><svg><use href="#i-home"/></svg><span>森林总览</span></button>
+        <button class="nav-item route-link" data-route="scenes"><span class="nav-no">01</span><span>生活场景</span></button>
+        <button class="nav-item route-link" data-route="house"><span class="nav-no">02</span><span>房屋摸底</span></button>
+        <button class="nav-item route-link" data-route="requirements"><span class="nav-no">03</span><span>需求清单</span><span class="nav-count" id="pending-nav-count">0</span></button>
+        <button class="nav-item route-link" data-route="style"><span class="nav-no">04</span><span>风格与系统</span></button>
+        <button class="nav-item route-link" data-route="spaces"><span class="nav-no">05</span><span>空间方案</span></button>
+        <button class="nav-item route-link" data-route="execution"><span class="nav-no">06</span><span>执行与复盘</span></button>
+      </nav>
+
+      <div class="side-caption open-caption"><span>始终开放</span><span class="tiny-line"></span></div>
+      <nav class="main-nav">
+        <button class="nav-item route-link" data-route="inspiration"><svg><use href="#i-leaf"/></svg><span>灵感池</span><span class="nav-count" id="inspiration-nav-count">0</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="forest-note">
+          <svg><use href="#i-leaf"/></svg>
+          <p>灵感可以随时进来，<br>共识之后才进入方案。</p>
+        </div>
+        <button class="identity-card" id="identity-button" title="切换当前记录身份">
+          <span class="avatar-stack"><span class="avatar panda">熊</span><span class="avatar crab">蟹</span></span>
+          <span><strong>小熊猫 & 小螃蟹</strong><small id="current-identity-label">当前：小熊猫</small></span>
+          <span class="switch-glyph">↔</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="sidebar-scrim" id="sidebar-scrim"></div>
+
+    <main class="main-shell">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button mobile-menu" id="mobile-menu" aria-label="打开导航"><svg><use href="#i-menu"/></svg></button>
+          <div class="breadcrumb"><span>快乐森林</span><span class="breadcrumb-slash">/</span><strong id="current-page-name">森林总览</strong></div>
+        </div>
+        <div class="topbar-actions">
+          <span class="save-status"><span></span>已保存在本机</span>
+          <button class="button button-ghost sync-button" id="sync-button"><svg><use href="#i-download"/></svg><span>备份 / 同步</span></button>
+          <button class="button button-primary" id="add-inspiration"><svg><use href="#i-plus"/></svg><span>记录灵感</span></button>
+        </div>
+      </header>
+
+      <div class="page-content" id="app" aria-live="polite"></div>
+      <footer class="app-footer"><span>小熊猫、小螃蟹和一只哈瓦那犬的家</span><span>94㎡ · 两人一狗 · 不拆改户型</span></footer>
+    </main>
+  </div>
+
+  <div id="modal-root"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <input type="file" id="import-file" accept="application/json" hidden>
+  <input type="file" id="floorplan-file" accept="image/*" hidden>
+  <script src="app.js?v=5" defer></script>
+</body>
+</html>
